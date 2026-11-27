@@ -4,7 +4,7 @@ using RabbitMQ.Client.Events;
 
 namespace OrderTracking.Messaging;
 
-public sealed class OrderConsumer(IConnectionFactory factory, ILogger<OrderConsumer> logger) : BackgroundService
+public sealed class OrderConsumer(IConnectionFactory factory, OrderSubscriptions subscriptions, ILogger<OrderConsumer> logger) : BackgroundService
 {
     private readonly HashSet<Guid> processed = [];
     private readonly Queue<Guid> recent = new();
@@ -55,6 +55,7 @@ public sealed class OrderConsumer(IConnectionFactory factory, ILogger<OrderConsu
                 if (!processed.Contains(change.EventId))
                 {
                     logger.LogInformation("Received event {EventId} for order {OrderId}", change.EventId, change.OrderId);
+                    subscriptions.Notify(change);
                     processed.Add(change.EventId);
                     recent.Enqueue(change.EventId);
                     if (recent.Count > 4096) processed.Remove(recent.Dequeue());

@@ -20,6 +20,7 @@ builder.Services.AddSingleton<IConnectionFactory>(_ =>
     return factory;
 });
 
+builder.Services.AddSingleton<OrderSubscriptions>();
 builder.Services.AddSingleton<OrderPublisher>();
 builder.Services.AddHostedService<OrderConsumer>();
 
