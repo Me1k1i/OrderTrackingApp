@@ -2,10 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using OrderTracking.DAL;
 using OrderTracking.DTOs;
 using OrderTracking.Models;
+using OrderTracking.Messaging;
 
 namespace OrderTracking.BLL;
 
-public sealed class OrderService(AppDbContext db, ILogger<OrderService> logger)
+public sealed class OrderService(AppDbContext db, OrderPublisher publisher, ILogger<OrderService> logger)
 {
     public async Task<IEnumerable<OrderDto>> ListAsync(CancellationToken token) =>
         (await db.Orders.AsNoTracking().OrderByDescending(o => o.Id).ToListAsync(token)).Select(OrderDto.From);
@@ -28,9 +29,11 @@ public sealed class OrderService(AppDbContext db, ILogger<OrderService> logger)
     public async Task<OrderDto> ChangeStatusAsync(long id, OrderStatus status, CancellationToken token)
     {
         var order = await db.Orders.FindAsync([id], token) ?? throw new KeyNotFoundException();
+        var previous = order.Status;
         if (order.ChangeStatus(status))
         {
             await db.SaveChangesAsync(token);
+            await publisher.PublishAsync(new OrderStatusChanged(Guid.NewGuid(), id, previous, status, order.UpdatedAt));
             logger.LogInformation("Changed order {OrderId} to {Status}", id, status);
         }
         return OrderDto.From(order);

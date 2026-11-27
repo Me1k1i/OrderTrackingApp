@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using OrderTracking.DAL;
 using RabbitMQ.Client;
+using OrderTracking.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,10 +15,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres")));
 builder.Services.AddSingleton<IConnectionFactory>(_ =>
 {
-    var factory = new ConnectionFactory();
+    var factory = new ConnectionFactory { AutomaticRecoveryEnabled = false };
     builder.Configuration.GetRequiredSection("RabbitMQ").Bind(factory);
     return factory;
 });
+
+builder.Services.AddSingleton<OrderPublisher>();
+builder.Services.AddHostedService<OrderConsumer>();
 
 var app = builder.Build();
 
