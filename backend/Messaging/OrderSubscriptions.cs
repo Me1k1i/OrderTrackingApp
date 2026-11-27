@@ -17,7 +17,11 @@ public sealed class OrderSubscriptions
         });
         lock (listeners)
         {
-            if (!listeners.TryGetValue(orderId, out var group)) listeners[orderId] = group = [];
+            if (!listeners.TryGetValue(orderId, out var group))
+            {
+                listeners[orderId] = group = [];
+            }
+
             group.Add(channel);
         }
         try
@@ -42,7 +46,10 @@ public sealed class OrderSubscriptions
             {
                 var group = listeners[orderId];
                 group.Remove(channel);
-                if (group.Count == 0) listeners.Remove(orderId);
+                if (group.Count == 0)
+                {
+                    listeners.Remove(orderId);
+                }
             }
         }
     }
@@ -52,7 +59,12 @@ public sealed class OrderSubscriptions
         lock (listeners)
         {
             if (listeners.TryGetValue(change.OrderId, out var group))
-                foreach (var channel in group) channel.Writer.TryWrite(change);
+            {
+                foreach (var channel in group)
+                {
+                    channel.Writer.TryWrite(change);
+                }
+            }
         }
     }
 }

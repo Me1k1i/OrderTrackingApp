@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { createOrder, errorText } from "./api";
+import { createOrder } from "../api/orders";
+import { errorText } from "../utils/errorText";
 
 export function NewOrder() {
   const navigate = useNavigate();
@@ -17,8 +18,8 @@ export function NewOrder() {
         String(data.get("description")).trim(),
       );
       navigate("/orders/" + order.id);
-    } catch (e) {
-      setError(errorText(e));
+    } catch (requestError) {
+      setError(errorText(requestError));
       setBusy(false);
     }
   }

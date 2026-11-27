@@ -39,6 +39,7 @@ services:
     command: sh -c "dotnet restore --locked-mode && dotnet watch --non-interactive run --no-restore"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      SeedDemoOrders: ${SEED_DEMO_ORDERS:-true}
       ASPNETCORE_URLS: http://+:5080
       DOTNET_USE_POLLING_FILE_WATCHER: "1"
       ConnectionStrings__Postgres: Host=postgres;Database=ordertracking;Username=ordertracking

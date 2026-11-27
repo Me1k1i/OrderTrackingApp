@@ -17,9 +17,9 @@ public sealed class OrderConsumer(IConnectionFactory factory, OrderSubscriptions
             {
                 await ConsumeAsync(stoppingToken);
             }
-            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
-                logger.LogWarning(ex, "Order consumer disconnected");
+                logger.LogWarning(exception, "Order consumer disconnected");
                 await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
             }
         }
@@ -50,7 +50,9 @@ public sealed class OrderConsumer(IConnectionFactory factory, OrderSubscriptions
                 var change = JsonSerializer.Deserialize<OrderStatusChanged>(delivery.Body.Span, OrderStatusChanged.Json);
                 if (change is null || change.EventId == Guid.Empty || change.OrderId <= 0 ||
                     change.ChangedAt.Kind != DateTimeKind.Utc || change.PreviousStatus == change.NewStatus)
+                {
                     throw new JsonException("Invalid status change");
+                }
 
                 if (!processed.Contains(change.EventId))
                 {
@@ -58,13 +60,16 @@ public sealed class OrderConsumer(IConnectionFactory factory, OrderSubscriptions
                     subscriptions.Notify(change);
                     processed.Add(change.EventId);
                     recent.Enqueue(change.EventId);
-                    if (recent.Count > 4096) processed.Remove(recent.Dequeue());
+                    if (recent.Count > 4096)
+                    {
+                        processed.Remove(recent.Dequeue());
+                    }
                 }
                 await channel.BasicAckAsync(delivery.DeliveryTag, false, token);
             }
-            catch (JsonException ex)
+            catch (JsonException exception)
             {
-                logger.LogWarning(ex, "Discarding invalid order event");
+                logger.LogWarning(exception, "Discarding invalid order event");
                 await channel.BasicRejectAsync(delivery.DeliveryTag, false, token);
             }
             catch

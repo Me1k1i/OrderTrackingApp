@@ -22,12 +22,20 @@ public sealed class OrderPublisher(IConnectionFactory factory) : IAsyncDisposabl
             {
                 if (connection?.IsOpen != true)
                 {
-                    if (connection is not null) await connection.DisposeAsync();
+                    if (connection is not null)
+                    {
+                        await connection.DisposeAsync();
+                    }
+
                     connection = await factory.CreateConnectionAsync(token);
                 }
                 if (channel?.IsOpen != true)
                 {
-                    if (channel is not null) await channel.DisposeAsync();
+                    if (channel is not null)
+                    {
+                        await channel.DisposeAsync();
+                    }
+
                     channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true), token);
                 }
                 await channel.QueueDeclareAsync(OrderStatusChanged.Queue, true, false, false, cancellationToken: token);
@@ -40,16 +48,24 @@ public sealed class OrderPublisher(IConnectionFactory factory) : IAsyncDisposabl
                 gate.Release();
             }
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            throw new PublicationException(ex);
+            throw new PublicationException(exception);
         }
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (channel is not null) await channel.DisposeAsync();
-        if (connection is not null) await connection.DisposeAsync();
+        if (channel is not null)
+        {
+            await channel.DisposeAsync();
+        }
+
+        if (connection is not null)
+        {
+            await connection.DisposeAsync();
+        }
+
         gate.Dispose();
     }
 }

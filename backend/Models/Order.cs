@@ -19,6 +19,17 @@ public sealed class Order
         CreatedAt = UpdatedAt = UtcNow();
     }
 
+    internal static Order FromHistory(string orderNumber, string description, OrderStatus status,
+        DateTime createdAt, DateTime updatedAt)
+    {
+        return new Order(orderNumber, description)
+        {
+            Status = status,
+            CreatedAt = createdAt,
+            UpdatedAt = updatedAt
+        };
+    }
+
     private static DateTime UtcNow()
     {
         var ticks = DateTime.UtcNow.Ticks;
@@ -27,7 +38,10 @@ public sealed class Order
 
     public bool ChangeStatus(OrderStatus status)
     {
-        if (Status == status) return false;
+        if (Status == status)
+        {
+            return false;
+        }
 
         Status = status;
         UpdatedAt = new DateTime(Math.Max(UtcNow().Ticks, UpdatedAt.Ticks + 10), DateTimeKind.Utc);

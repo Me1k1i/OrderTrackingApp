@@ -9,11 +9,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        var order = modelBuilder.Entity<Order>();
-        order.HasIndex(x => x.OrderNumber).IsUnique();
-        order.Property(x => x.OrderNumber).HasMaxLength(80);
-        order.Property(x => x.Description).HasMaxLength(2000);
-        order.Property(x => x.Status).HasConversion<string>();
-        order.Property(x => x.UpdatedAt).IsConcurrencyToken();
+        var entity = modelBuilder.Entity<Order>();
+        entity.HasIndex(order => order.OrderNumber).IsUnique();
+        entity.Property(order => order.OrderNumber).HasMaxLength(80);
+        entity.Property(order => order.Description).HasMaxLength(2000);
+        entity.Property(order => order.Status).HasConversion<string>();
+        entity.Property(order => order.UpdatedAt).IsConcurrencyToken();
     }
 }

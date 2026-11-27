@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using OrderTracking.BLL;
+using OrderTracking.Controllers;
 using Microsoft.EntityFrameworkCore;
 using OrderTracking.DAL;
 using RabbitMQ.Client;
@@ -6,9 +9,9 @@ using OrderTracking.Messaging;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers().AddJsonOptions(options =>
-    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: false)));
-builder.Services.AddScoped<OrderTracking.BLL.OrderService>();
-builder.Services.AddExceptionHandler<OrderTracking.Controllers.ApiExceptionHandler>();
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+builder.Services.AddScoped<OrderService>();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -34,7 +37,13 @@ if (app.Environment.IsDevelopment())
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await dbContext.Database.MigrateAsync();
+
+    if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("SeedDemoOrders"))
+    {
+        await OrderSeeder.SeedAsync(dbContext);
+    }
 }
 
 app.UseExceptionHandler();
