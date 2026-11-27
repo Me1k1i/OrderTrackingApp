@@ -24,13 +24,3 @@ In Development, every API start with demo seeding enabled deletes all orders, in
 With Compose running, open [Jaeger](http://localhost:16686), select **OrderTrackingApp** and click **Find Traces**. Open an order in one tab and change its status in another to see the HTTP request, database call, RabbitMQ delivery and SSE notification in one trace. The SSE connection itself appears when the client disconnects.
 
 Compose exports spans over OTLP/gRPC to `http://jaeger:4317`. Set `TRACING_ENABLED=false` to disable tracing or `TRACING_ENDPOINT` to use a different endpoint. Local Jaeger stores traces in memory.
-
-## Daily payments SQL example
-
-Use SQL Server 2022 or later with database compatibility level 160 or higher. From the `sql` directory, run the example against an empty scratch database with integrated authentication.
-
-```sh
-sqlcmd -S <server> -d <database> -E -b -i example.sql
-```
-
-The script creates the sample table and function, runs both examples and rolls back its changes. To install just the function against an existing `client.Payments` table, run `daily-payments.sql`.
