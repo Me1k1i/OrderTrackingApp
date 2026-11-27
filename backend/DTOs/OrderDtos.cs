@@ -3,9 +3,9 @@ using OrderTracking.Models;
 
 namespace OrderTracking.DTOs;
 
-public record CreateOrderRequest([property: Required, MaxLength(80)] string OrderNumber,
-    [property: Required, MaxLength(2000)] string Description);
-public record ChangeStatusRequest([property: Required, EnumDataType(typeof(OrderStatus))] OrderStatus? Status);
+public record CreateOrderRequest([Required, MaxLength(80)] string OrderNumber,
+    [Required, MaxLength(2000)] string Description);
+public record ChangeStatusRequest([Required, EnumDataType(typeof(OrderStatus))] OrderStatus? Status);
 public record OrderDto(long Id, string OrderNumber, string Description, OrderStatus Status, DateTime CreatedAt, DateTime UpdatedAt)
 {
     public static OrderDto From(Order order) =>

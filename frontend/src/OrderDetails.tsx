@@ -45,7 +45,9 @@ export function OrderDetails({ id }: { id: string }) {
     events.onmessage = () => {
       void refresh();
     };
+    window.addEventListener("online", refresh);
     return () => {
+      window.removeEventListener("online", refresh);
       controller.abort();
       events.close();
     };

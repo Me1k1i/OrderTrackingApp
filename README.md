@@ -1,35 +1,28 @@
-# OrderTracking
+# OrderTrackingApp
 
 Web application for creating, managing, and tracking orders in real time.
 
 ## Stack
 
-- Backend: .NET 8, ASP.NET Core Web API with controllers, EF Core 8, Npgsql, RabbitMQ.Client, Swagger.
-- Frontend: React, TypeScript (strict), Vite, React Router, Zustand, ESLint, Prettier. Browser APIs: Fetch and EventSource (SSE).
-- Infrastructure: PostgreSQL 17 and RabbitMQ 4.
+ASP.NET Core 8 Web API, Entity Framework Core 8, PostgreSQL 17 and RabbitMQ 4. The React and TypeScript frontend uses Vite, React Router, Zustand and Server-Sent Events.
 
-## Requirements
+## Run locally
 
-Docker Engine with Docker Compose v2 or later, running Linux containers.
-
-## Local development
-
-From the repository root, copy the local development credentials once:
+Install Docker with Compose v2 and Linux container support. From the repository root, copy the example settings once and start the services.
 
 ```sh
 cp .env.example .env
+docker compose up -d
 ```
 
-Start all services and install the locked NuGet and npm dependencies:
+Compose installs the locked dependencies. The API applies database migrations on startup. Open the [application](http://localhost:5173) or [Swagger UI](http://localhost:5173/swagger/index.html). Stop the services with `docker compose down`.
+
+## Daily payments SQL example
+
+Use SQL Server 2022 or later with database compatibility level 160 or higher. From the `sql` directory, run the example against an empty scratch database with integrated authentication.
 
 ```sh
-docker compose up
+sqlcmd -S <server> -d <database> -E -b -i example.sql
 ```
 
-Open [OrderTracking](http://localhost:5173) or [Swagger UI](http://localhost:5173/swagger/index.html).
-
-To stop the services:
-
-```sh
-docker compose down
-```
+The script creates the sample table and function, runs both examples and rolls back its changes. To install just the function against an existing `client.Payments` table, run `daily-payments.sql`.
