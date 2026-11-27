@@ -17,7 +17,7 @@ docker compose up -d
 
 Compose installs the locked dependencies. The API applies database migrations on startup. Open the [application](http://localhost:5173) or [Swagger UI](http://localhost:5173/swagger/index.html). Stop the services with `docker compose down`.
 
-In Development, the API adds 20 sample orders with different statuses and dates after migration if the orders table is empty. The database records this initialization so deleting every order leaves the list empty after a restart. To disable sample data in Compose, set `SEED_DEMO_ORDERS=false` in `.env` before starting the services. When running the API directly, set `SeedDemoOrders` to `false` in the application configuration.
+In Development, every API start with demo seeding enabled deletes all orders, including orders created through the UI or API, and replaces them with 20 randomized orders in one transaction. Existing order IDs are never reassigned. To keep your orders, set `SEED_DEMO_ORDERS=false` in `.env` before running `docker compose up -d`. When running the API directly, set `SeedDemoOrders` to `false`. Outside Development the API skips demo seeding.
 
 ## Traces
 
