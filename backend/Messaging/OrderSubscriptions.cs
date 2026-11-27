@@ -5,12 +5,12 @@ namespace OrderTracking.Messaging;
 
 public sealed class OrderSubscriptions
 {
-    private readonly Dictionary<long, HashSet<Channel<OrderStatusChanged>>> listeners = [];
+    private readonly Dictionary<long, HashSet<Channel<OrderEvent>>> listeners = [];
 
-    public async IAsyncEnumerable<OrderStatusChanged?> Listen(long orderId,
+    public async IAsyncEnumerable<OrderEvent?> Listen(long orderId,
         [EnumeratorCancellation] CancellationToken token)
     {
-        var channel = Channel.CreateBounded<OrderStatusChanged>(new BoundedChannelOptions(32)
+        var channel = Channel.CreateBounded<OrderEvent>(new BoundedChannelOptions(32)
         {
             SingleReader = true,
             FullMode = BoundedChannelFullMode.DropOldest
@@ -31,7 +31,7 @@ public sealed class OrderSubscriptions
             {
                 using var heartbeat = CancellationTokenSource.CreateLinkedTokenSource(token);
                 heartbeat.CancelAfter(TimeSpan.FromSeconds(15));
-                OrderStatusChanged? change = null;
+                OrderEvent? change = null;
                 try
                 {
                     change = await channel.Reader.ReadAsync(heartbeat.Token);
@@ -54,7 +54,7 @@ public sealed class OrderSubscriptions
         }
     }
 
-    public void Notify(OrderStatusChanged change)
+    public void Notify(OrderEvent change)
     {
         lock (listeners)
         {

@@ -35,7 +35,7 @@ public sealed class OrderConsumer(IConnectionFactory factory, OrderSubscriptions
             disconnected.TrySetResult();
             return Task.CompletedTask;
         };
-        await channel.QueueDeclareAsync(OrderStatusChanged.Queue, true, false, false, cancellationToken: token);
+        await channel.QueueDeclareAsync(OrderEvent.Queue, true, false, false, cancellationToken: token);
         await channel.BasicQosAsync(0, 16, false, token);
         var consumer = new AsyncEventingBasicConsumer(channel);
         consumer.UnregisteredAsync += (_, _) =>
@@ -47,9 +47,14 @@ public sealed class OrderConsumer(IConnectionFactory factory, OrderSubscriptions
         {
             try
             {
-                var change = JsonSerializer.Deserialize<OrderStatusChanged>(delivery.Body.Span, OrderStatusChanged.Json);
+                OrderEvent? change = delivery.BasicProperties.Type switch
+                {
+                    nameof(OrderDeleted) => JsonSerializer.Deserialize<OrderDeleted>(delivery.Body.Span, OrderEvent.Json),
+                    null or nameof(OrderStatusChanged) => JsonSerializer.Deserialize<OrderStatusChanged>(delivery.Body.Span, OrderEvent.Json),
+                    _ => throw new JsonException("Unknown order event")
+                };
                 if (change is null || change.EventId == Guid.Empty || change.OrderId <= 0 ||
-                    change.ChangedAt.Kind != DateTimeKind.Utc || change.PreviousStatus == change.NewStatus)
+                    change.ChangedAt.Kind != DateTimeKind.Utc || (change is OrderStatusChanged status && status.PreviousStatus == status.NewStatus))
                 {
                     throw new JsonException("Invalid status change");
                 }
@@ -78,7 +83,7 @@ public sealed class OrderConsumer(IConnectionFactory factory, OrderSubscriptions
                 throw;
             }
         };
-        await channel.BasicConsumeAsync(OrderStatusChanged.Queue, false, consumer, token);
+        await channel.BasicConsumeAsync(OrderEvent.Queue, false, consumer, token);
         await disconnected.Task.WaitAsync(token);
     }
 }

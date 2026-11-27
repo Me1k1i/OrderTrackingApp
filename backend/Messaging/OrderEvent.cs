@@ -4,11 +4,9 @@ using OrderTracking.Models;
 
 namespace OrderTracking.Messaging;
 
-public record OrderStatusChanged(
+public abstract record OrderEvent(
     [property: JsonRequired] Guid EventId,
     [property: JsonRequired] long OrderId,
-    [property: JsonRequired] OrderStatus PreviousStatus,
-    [property: JsonRequired] OrderStatus NewStatus,
     [property: JsonRequired] DateTime ChangedAt)
 {
     public const string Queue = "order-status-changed";
@@ -17,3 +15,11 @@ public record OrderStatusChanged(
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
     };
 }
+
+public sealed record OrderStatusChanged(Guid EventId, long OrderId,
+    [property: JsonRequired] OrderStatus PreviousStatus,
+    [property: JsonRequired] OrderStatus NewStatus, DateTime ChangedAt)
+    : OrderEvent(EventId, OrderId, ChangedAt);
+
+public sealed record OrderDeleted(Guid EventId, long OrderId, DateTime ChangedAt)
+    : OrderEvent(EventId, OrderId, ChangedAt);

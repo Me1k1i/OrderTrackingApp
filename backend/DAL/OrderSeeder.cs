@@ -9,8 +9,11 @@ public static class OrderSeeder
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
         await dbContext.Database.ExecuteSqlRawAsync("""LOCK TABLE "Orders" IN SHARE ROW EXCLUSIVE MODE""");
-        if (await dbContext.Orders.AnyAsync())
+        var claimed = await dbContext.Database.ExecuteSqlRawAsync(
+            "INSERT INTO order_seed VALUES (true) ON CONFLICT DO NOTHING");
+        if (claimed == 0 || await dbContext.Orders.AnyAsync())
         {
+            await transaction.CommitAsync();
             return;
         }
 

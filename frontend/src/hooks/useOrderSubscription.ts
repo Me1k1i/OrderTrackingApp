@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { getOrder } from "../api/orders";
+import { useTrackedOrders } from "../store/trackedOrders";
+import { ApiError, getOrder } from "../api/orders";
 import type { Order } from "../types/order";
 import { newestOrder } from "../utils/orders";
 import { errorText } from "../utils/errorText";
@@ -8,6 +9,12 @@ export function useOrderSubscription(orderId: string) {
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
+
+  const [deleted, setDeleted] = useState(false);
+  const markDeleted = useCallback(() => {
+    setDeleted(true);
+    useTrackedOrders.getState().remove(Number(orderId));
+  }, [orderId]);
 
   const applyOrder = useCallback((incoming: Order) => {
     setOrder((current) => newestOrder(current, incoming));
@@ -20,14 +27,19 @@ export function useOrderSubscription(orderId: string) {
         setError("");
       } catch (requestError) {
         if (!signal?.aborted) {
-          setError(errorText(requestError));
+          if (requestError instanceof ApiError && requestError.status === 404) {
+            markDeleted();
+          } else {
+            setError(errorText(requestError));
+          }
         }
       }
     },
-    [applyOrder, orderId],
+    [applyOrder, orderId, markDeleted],
   );
 
   useEffect(() => {
+    if (deleted) return;
     const controller = new AbortController();
     const events = new EventSource("/api/orders/" + orderId + "/events");
     const refresh = () => {
@@ -38,7 +50,11 @@ export function useOrderSubscription(orderId: string) {
       setOffline(false);
       refresh();
     };
-    events.onerror = () => setOffline(true);
+    events.onerror = () => {
+      setOffline(true);
+      if (events.readyState === EventSource.CLOSED) refresh();
+    };
+    events.addEventListener("OrderDeleted", markDeleted);
     events.onmessage = refresh;
     window.addEventListener("online", refresh);
     return () => {
@@ -46,7 +62,7 @@ export function useOrderSubscription(orderId: string) {
       controller.abort();
       events.close();
     };
-  }, [orderId, refreshOrder]);
+  }, [deleted, markDeleted, orderId, refreshOrder]);
 
-  return { order, error, offline, applyOrder, refreshOrder };
+  return { order, deleted, error, offline, applyOrder, refreshOrder };
 }

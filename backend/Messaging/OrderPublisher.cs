@@ -3,7 +3,7 @@ using RabbitMQ.Client;
 
 namespace OrderTracking.Messaging;
 
-public sealed class PublicationException(Exception cause) : Exception("Order was saved but publication was not confirmed.", cause);
+public sealed class PublicationException(Exception cause) : Exception("Order change was committed but publication was not confirmed.", cause);
 
 public sealed class OrderPublisher(IConnectionFactory factory) : IAsyncDisposable
 {
@@ -11,7 +11,7 @@ public sealed class OrderPublisher(IConnectionFactory factory) : IAsyncDisposabl
     private IConnection? connection;
     private IChannel? channel;
 
-    public async Task PublishAsync(OrderStatusChanged change)
+    public async Task PublishAsync(OrderEvent change)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var token = timeout.Token;
@@ -38,10 +38,10 @@ public sealed class OrderPublisher(IConnectionFactory factory) : IAsyncDisposabl
 
                     channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true), token);
                 }
-                await channel.QueueDeclareAsync(OrderStatusChanged.Queue, true, false, false, cancellationToken: token);
-                var properties = new BasicProperties { Persistent = true, ContentType = "application/json", MessageId = change.EventId.ToString() };
-                await channel.BasicPublishAsync("", OrderStatusChanged.Queue, true, properties,
-                    JsonSerializer.SerializeToUtf8Bytes(change, OrderStatusChanged.Json), token);
+                await channel.QueueDeclareAsync(OrderEvent.Queue, true, false, false, cancellationToken: token);
+                var properties = new BasicProperties { Persistent = true, ContentType = "application/json", Type = change.GetType().Name, MessageId = change.EventId.ToString() };
+                await channel.BasicPublishAsync("", OrderEvent.Queue, true, properties,
+                    JsonSerializer.SerializeToUtf8Bytes(change, change.GetType(), OrderEvent.Json), token);
             }
             finally
             {

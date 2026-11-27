@@ -21,10 +21,15 @@ public sealed class OrderEventsController(OrderService orders, OrderSubscription
 
         await foreach (var change in subscriptions.Listen(id, token))
         {
+            var eventType = change is OrderDeleted ? "event: OrderDeleted\n" : "";
             var frame = change is null ? ": keep-alive\n\n"
-                : $"id: {change.EventId}\ndata: {JsonSerializer.Serialize(change, OrderStatusChanged.Json)}\n\n";
+                : $"{eventType}id: {change.EventId}\ndata: {JsonSerializer.Serialize(change, change.GetType(), OrderEvent.Json)}\n\n";
             await Response.WriteAsync(frame, token);
             await Response.Body.FlushAsync(token);
+            if (change is OrderDeleted)
+            {
+                break;
+            }
         }
     }
 }

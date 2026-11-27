@@ -1,16 +1,28 @@
 import type { Order, OrderStatus } from "../types/order";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly errors: Record<string, string[]> = {},
+  ) {
+    super(message);
+  }
+}
+
+async function request(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch("/api/orders" + path, init);
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
-    throw new Error(
+    throw new ApiError(
+      response.status,
       response.status === 400
         ? "Проверьте введённые данные"
         : (problem?.title ?? "Не удалось выполнить запрос"),
+      problem?.errors,
     );
   }
-  return response.json();
+  return response;
 }
 
 const jsonRequest = (method: string, data: unknown) => ({
@@ -18,9 +30,17 @@ const jsonRequest = (method: string, data: unknown) => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(data),
 });
-export const listOrders = (signal: AbortSignal) => request<Order[]>("", { signal });
-export const getOrder = (id: string, signal?: AbortSignal) => request<Order>("/" + id, { signal });
+async function requestJson<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await request(path, options);
+  return response.json();
+}
+export const deleteOrder = async (id: string) => {
+  await request("/" + id, { method: "DELETE" });
+};
+export const listOrders = (signal: AbortSignal) => requestJson<Order[]>("", { signal });
+export const getOrder = (id: string, signal?: AbortSignal) =>
+  requestJson<Order>("/" + id, { signal });
 export const createOrder = (orderNumber: string, description: string) =>
-  request<Order>("", jsonRequest("POST", { orderNumber, description }));
+  requestJson<Order>("", jsonRequest("POST", { orderNumber, description }));
 export const changeStatus = (id: string, status: OrderStatus) =>
-  request<Order>("/" + id + "/status", jsonRequest("PATCH", { status }));
+  requestJson<Order>("/" + id + "/status", jsonRequest("PATCH", { status }));

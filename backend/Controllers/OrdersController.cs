@@ -21,6 +21,13 @@ public sealed class OrdersController(OrderService orders) : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = order.Id }, order);
     }
 
+    [HttpDelete("{id:long}")]
+    public async Task<IActionResult> Delete(long id, CancellationToken token)
+    {
+        await orders.DeleteAsync(id, token);
+        return NoContent();
+    }
+
     [HttpPatch("{id:long}/status")]
     public Task<OrderDto> ChangeStatus(long id, ChangeStatusRequest request, CancellationToken token) =>
         orders.ChangeStatusAsync(id, request.Status!.Value, token);

@@ -31,6 +31,18 @@ public sealed class OrderService(AppDbContext dbContext, OrderPublisher publishe
         return OrderDto.From(order);
     }
 
+    public async Task DeleteAsync(long id, CancellationToken token)
+    {
+        var deletedCount = await dbContext.Orders.Where(order => order.Id == id).ExecuteDeleteAsync(token);
+        if (deletedCount == 0)
+        {
+            throw new KeyNotFoundException();
+        }
+
+        await publisher.PublishAsync(new OrderDeleted(Guid.NewGuid(), id, DateTime.UtcNow));
+        logger.LogInformation("Deleted order {OrderId}", id);
+    }
+
     public async Task<OrderDto> ChangeStatusAsync(long id, OrderStatus status, CancellationToken token)
     {
         var order = await dbContext.Orders.FindAsync([id], token) ?? throw new KeyNotFoundException();

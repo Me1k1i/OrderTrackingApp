@@ -10,7 +10,7 @@ public sealed class ApiExceptionHandler : IExceptionHandler
     {
         var (code, title) = error switch
         {
-            OrderTracking.Messaging.PublicationException => (503, "Статус сохранён. Доставка уведомления не подтверждена."),
+            OrderTracking.Messaging.PublicationException => (503, "Изменение сохранено. Доставка уведомления не подтверждена."),
             KeyNotFoundException => (404, "Заказ не найден"),
             DbUpdateConcurrencyException => (409, "Заказ уже изменён. Обновите страницу."),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } }
