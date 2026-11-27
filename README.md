@@ -19,6 +19,12 @@ Compose installs the locked dependencies. The API applies database migrations on
 
 In Development, the API adds 20 sample orders with different statuses and dates after migration if the orders table is empty. The database records this initialization so deleting every order leaves the list empty after a restart. To disable sample data in Compose, set `SEED_DEMO_ORDERS=false` in `.env` before starting the services. When running the API directly, set `SeedDemoOrders` to `false` in the application configuration.
 
+## Traces
+
+With Compose running, open [Jaeger](http://localhost:16686), select **OrderTrackingApp** and click **Find Traces**. Open an order in one tab and change its status in another to see the HTTP request, database call, RabbitMQ delivery and SSE notification in one trace. The SSE connection itself appears when the client disconnects.
+
+Compose exports spans over OTLP/gRPC to `http://jaeger:4317`. Set `TRACING_ENABLED=false` to disable tracing or `TRACING_ENDPOINT` to use a different endpoint. Local Jaeger stores traces in memory.
+
 ## Daily payments SQL example
 
 Use SQL Server 2022 or later with database compatibility level 160 or higher. From the `sql` directory, run the example against an empty scratch database with integrated authentication.

@@ -1,16 +1,19 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 
 namespace OrderTracking.Messaging;
 
+public sealed record OrderNotification(OrderEvent Change, ActivityContext Context);
+
 public sealed class OrderSubscriptions
 {
-    private readonly Dictionary<long, HashSet<Channel<OrderEvent>>> listeners = [];
+    private readonly Dictionary<long, HashSet<Channel<OrderNotification>>> listeners = [];
 
-    public async IAsyncEnumerable<OrderEvent?> Listen(long orderId,
+    public async IAsyncEnumerable<OrderNotification?> Listen(long orderId,
         [EnumeratorCancellation] CancellationToken token)
     {
-        var channel = Channel.CreateBounded<OrderEvent>(new BoundedChannelOptions(32)
+        var channel = Channel.CreateBounded<OrderNotification>(new BoundedChannelOptions(32)
         {
             SingleReader = true,
             FullMode = BoundedChannelFullMode.DropOldest
@@ -31,13 +34,13 @@ public sealed class OrderSubscriptions
             {
                 using var heartbeat = CancellationTokenSource.CreateLinkedTokenSource(token);
                 heartbeat.CancelAfter(TimeSpan.FromSeconds(15));
-                OrderEvent? change = null;
+                OrderNotification? notification = null;
                 try
                 {
-                    change = await channel.Reader.ReadAsync(heartbeat.Token);
+                    notification = await channel.Reader.ReadAsync(heartbeat.Token);
                 }
                 catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
-                yield return change;
+                yield return notification;
             }
         }
         finally
@@ -60,9 +63,10 @@ public sealed class OrderSubscriptions
         {
             if (listeners.TryGetValue(change.OrderId, out var group))
             {
+                var notification = new OrderNotification(change, Activity.Current?.Context ?? default);
                 foreach (var channel in group)
                 {
-                    channel.Writer.TryWrite(change);
+                    channel.Writer.TryWrite(notification);
                 }
             }
         }

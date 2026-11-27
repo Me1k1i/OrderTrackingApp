@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using OrderTracking.Diagnostics;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
@@ -19,13 +21,31 @@ public sealed class OrderEventsController(OrderService orders, OrderSubscription
         Response.Headers.CacheControl = "no-cache, no-transform";
         HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
 
-        await foreach (var change in subscriptions.Listen(id, token))
+        var connectionContext = Activity.Current?.Context;
+        await foreach (var notification in subscriptions.Listen(id, token))
         {
+            var change = notification?.Change;
+            using var send = notification is null ? null : OrderTracing.Source.StartActivity(
+                "sse.send", ActivityKind.Internal, notification.Context,
+                links: connectionContext is { } connection ? [new ActivityLink(connection)] : null);
+            if (change is not null)
+            {
+                OrderTracing.TagEvent(send, change);
+            }
+
             var eventType = change is OrderDeleted ? "event: OrderDeleted\n" : "";
             var frame = change is null ? ": keep-alive\n\n"
                 : $"{eventType}id: {change.EventId}\ndata: {JsonSerializer.Serialize(change, change.GetType(), OrderEvent.Json)}\n\n";
-            await Response.WriteAsync(frame, token);
-            await Response.Body.FlushAsync(token);
+            try
+            {
+                await Response.WriteAsync(frame, token);
+                await Response.Body.FlushAsync(token);
+            }
+            catch (Exception exception) when (!token.IsCancellationRequested)
+            {
+                OrderTracing.RecordError(send, exception);
+                throw;
+            }
             if (change is OrderDeleted)
             {
                 break;

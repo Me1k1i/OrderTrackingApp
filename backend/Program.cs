@@ -1,3 +1,4 @@
+using OrderTracking.Diagnostics;
 using System.Text.Json.Serialization;
 using OrderTracking.BLL;
 using OrderTracking.Controllers;
@@ -7,6 +8,8 @@ using RabbitMQ.Client;
 using OrderTracking.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOrderTracing(builder.Configuration);
 
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));

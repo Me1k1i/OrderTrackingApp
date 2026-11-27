@@ -33,12 +33,20 @@ services:
       timeout: 10s
       retries: 12
 
+  jaeger:
+    image: mirror.gcr.io/jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4317:4317"
+
   backend:
     image: mcr.microsoft.com/dotnet/sdk:8.0.428
     working_dir: /app
     command: sh -c "dotnet restore --locked-mode && dotnet watch --non-interactive run --no-restore"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      Tracing__Enabled: ${TRACING_ENABLED:-true}
+      Tracing__Endpoint: ${TRACING_ENDPOINT:-http://jaeger:4317}
       SeedDemoOrders: ${SEED_DEMO_ORDERS:-true}
       ASPNETCORE_URLS: http://+:5080
       DOTNET_USE_POLLING_FILE_WATCHER: "1"

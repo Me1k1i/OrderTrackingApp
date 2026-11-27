@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using OrderTracking.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using OrderTracking.DAL;
 using OrderTracking.DTOs;
@@ -18,20 +20,24 @@ public sealed class OrderService(AppDbContext dbContext, OrderPublisher publishe
 
     public async Task<OrderDto> GetAsync(long id, CancellationToken token)
     {
+        Activity.Current?.SetTag("order.id", id);
         var order = await dbContext.Orders.AsNoTracking().SingleOrDefaultAsync(order => order.Id == id, token);
         return OrderDto.From(order ?? throw new KeyNotFoundException());
     }
 
-    public async Task<OrderDto> CreateAsync(CreateOrderRequest request, CancellationToken token)
+    public Task<OrderDto> CreateAsync(CreateOrderRequest request, CancellationToken token) =>
+        OrderTracing.RunAsync("order.create", null, OrderStatus.Created, async activity =>
     {
         var order = new Order(request.OrderNumber, request.Description);
         dbContext.Orders.Add(order);
         await dbContext.SaveChangesAsync(token);
+        activity?.SetTag("order.id", order.Id);
         logger.LogInformation("Created order {OrderId}", order.Id);
         return OrderDto.From(order);
-    }
+    });
 
-    public async Task DeleteAsync(long id, CancellationToken token)
+    public Task DeleteAsync(long id, CancellationToken token) =>
+        OrderTracing.RunAsync("order.delete", id, null, async activity =>
     {
         var deletedCount = await dbContext.Orders.Where(order => order.Id == id).ExecuteDeleteAsync(token);
         if (deletedCount == 0)
@@ -39,20 +45,26 @@ public sealed class OrderService(AppDbContext dbContext, OrderPublisher publishe
             throw new KeyNotFoundException();
         }
 
-        await publisher.PublishAsync(new OrderDeleted(Guid.NewGuid(), id, DateTime.UtcNow));
+        var change = new OrderDeleted(Guid.NewGuid(), id, DateTime.UtcNow);
+        OrderTracing.TagEvent(activity, change);
+        await publisher.PublishAsync(change);
         logger.LogInformation("Deleted order {OrderId}", id);
-    }
+        return deletedCount;
+    });
 
-    public async Task<OrderDto> ChangeStatusAsync(long id, OrderStatus status, CancellationToken token)
+    public Task<OrderDto> ChangeStatusAsync(long id, OrderStatus status, CancellationToken token) =>
+        OrderTracing.RunAsync("order.change_status", id, status, async activity =>
     {
         var order = await dbContext.Orders.FindAsync([id], token) ?? throw new KeyNotFoundException();
         var previousStatus = order.Status;
         if (order.ChangeStatus(status))
         {
             await dbContext.SaveChangesAsync(token);
-            await publisher.PublishAsync(new OrderStatusChanged(Guid.NewGuid(), id, previousStatus, status, order.UpdatedAt));
+            var change = new OrderStatusChanged(Guid.NewGuid(), id, previousStatus, status, order.UpdatedAt);
+            OrderTracing.TagEvent(activity, change);
+            await publisher.PublishAsync(change);
             logger.LogInformation("Changed order {OrderId} to {Status}", id, status);
         }
         return OrderDto.From(order);
-    }
+    });
 }

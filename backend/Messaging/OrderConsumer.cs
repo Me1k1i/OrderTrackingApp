@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using OrderTracking.Diagnostics;
 using System.Text.Json;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
@@ -59,6 +61,7 @@ public sealed class OrderConsumer(IConnectionFactory factory, OrderSubscriptions
                     throw new JsonException("Invalid status change");
                 }
 
+                OrderTracing.TagEvent(Activity.Current, change);
                 if (!processed.Contains(change.EventId))
                 {
                     logger.LogInformation("Received event {EventId} for order {OrderId}", change.EventId, change.OrderId);
@@ -74,11 +77,13 @@ public sealed class OrderConsumer(IConnectionFactory factory, OrderSubscriptions
             }
             catch (JsonException exception)
             {
+                OrderTracing.RecordError(Activity.Current, exception);
                 logger.LogWarning(exception, "Discarding invalid order event");
                 await channel.BasicRejectAsync(delivery.DeliveryTag, false, token);
             }
-            catch
+            catch (Exception exception)
             {
+                OrderTracing.RecordError(Activity.Current, exception);
                 disconnected.TrySetResult();
                 throw;
             }
