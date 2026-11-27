@@ -1,34 +1,254 @@
 :root {
-  font-family: Inter, system-ui, "Segoe UI", sans-serif;
+  font:
+    15px Inter,
+    system-ui,
+    "Segoe UI",
+    sans-serif;
   color: #0e1a22;
   background: #f5f7fb;
+  --blue: #043ad9;
+  --line: #dce4ed;
+  --muted: #5a717c;
 }
-
+* {
+  box-sizing: border-box;
+}
 body {
   margin: 0;
 }
-
 header {
+  height: 64px;
+  background: white;
   display: flex;
   align-items: center;
-  min-height: 4rem;
-  padding-inline: 1.5rem;
-  background: #fff;
+  padding-inline: 24px;
   border-bottom: 1px solid #e9ecf8;
-  font-weight: 600;
-  color: #043ad9;
 }
-
-main {
-  margin: 1rem;
-  padding: 1rem 1.5rem;
-  border-radius: 1rem;
-  background: #fff;
+a {
+  color: var(--blue);
+}
+header a {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  min-height: calc(100dvh - 64px);
+}
+nav,
+.panel {
+  background: white;
   box-shadow: 0 5px 24px rgb(38 61 74 / 4.5%);
 }
-
+nav {
+  border-radius: 24px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 12px;
+  color: var(--muted);
+  font-weight: 550;
+  border-radius: 12px;
+  text-decoration: none;
+}
+nav a.active,
+nav a:hover,
+.secondary {
+  background: #e9ecf8;
+  color: var(--blue);
+}
+main {
+  min-width: 0;
+}
+.panel {
+  padding: 24px;
+  border-radius: 16px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
 h1 {
-  margin: 0;
-  font-size: 1.375rem;
+  font-size: 22px;
   font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.primary,
+.secondary {
+  font: inherit;
+  font-weight: 550;
+  border: 0;
+  border-radius: 10px;
+  min-height: 42px;
+  padding: 10px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.primary {
+  background: var(--blue);
+  color: white;
+}
+.primary:hover {
+  background: #0331b8;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.table-wrap {
+  overflow: auto;
+  max-height: 70dvh;
+}
+.table-wrap table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+th,
+td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+thead th {
+  position: sticky;
+  top: 0;
+  background: #f5f7fb;
+  color: var(--muted);
+  font-weight: 500;
+}
+td:nth-child(2),
+tbody th {
+  overflow-wrap: anywhere;
+  min-width: 8rem;
+}
+td:last-child {
+  white-space: nowrap;
+}
+.badge {
+  display: inline-block;
+  background: #e9ecf8;
+  color: #344777;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.Delivered {
+  background: #e9f6e5;
+  color: #267331;
+}
+.Cancelled,
+[role="alert"] {
+  background: #fff1f2;
+  color: #a32934;
+}
+.Shipped {
+  background: #eaf0ff;
+  color: #0331b8;
+}
+.empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.back {
+  display: inline-block;
+  margin-bottom: 20px;
+}
+form {
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+  max-width: 36rem;
+}
+form button {
+  justify-self: start;
+}
+label {
+  display: grid;
+  gap: 8px;
+  font-weight: 550;
+}
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  background: #f5f7fb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 42px;
+  width: 100%;
+}
+textarea {
+  resize: vertical;
+}
+select {
+  max-width: 20rem;
+}
+dl {
+  margin: 20px 0 24px;
+  display: grid;
+  gap: 6px;
+}
+dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+dd {
+  margin: 0 0 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+[role="alert"] {
+  padding: 12px;
+  border-radius: 10px;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (max-width: 720px) {
+  .workspace {
+    display: block;
+    padding: 12px;
+  }
+  nav {
+    flex-direction: row;
+    border-radius: 16px;
+    gap: 4px;
+    margin-bottom: 12px;
+    padding: 6px;
+  }
+  nav a {
+    min-height: 42px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .heading {
+    align-items: start;
+  }
 }
