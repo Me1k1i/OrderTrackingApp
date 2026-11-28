@@ -15,14 +15,18 @@ RETURN
     ),
     Totals AS
     (
-        SELECT CONVERT(date, Dt) AS Dt, SUM(Amount) AS Amount
+        SELECT
+            CONVERT(date, Dt) AS Dt,
+            SUM(Amount) AS Amount
         FROM client.Payments
         WHERE ClientId = @ClientId
           AND Dt >= @Sd
-          AND Dt <= DATEADD(second, 86399, CONVERT(datetime2(0), @Ed))
+          AND Dt < DATEADD(day, 1, @Ed)
         GROUP BY CONVERT(date, Dt)
     )
-    SELECT Days.Dt, ISNULL(Totals.Amount, CONVERT(money, 0)) AS Amount
+    SELECT
+        Days.Dt,
+        ISNULL(Totals.Amount, CONVERT(money, 0)) AS Amount
     FROM Days
     LEFT JOIN Totals ON Totals.Dt = Days.Dt
 );
